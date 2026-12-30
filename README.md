@@ -1,49 +1,78 @@
-# PPS Tortured Phrase Detector (CLI)
+# Tortured Phrase Detector
 
-A **100% deterministic** command-line tool that screens research-paper PDFs for *tortured phrases*
-(e.g. "counterfeit consciousness" for *artificial intelligence*, "irregular woodland" for *random forest*)
-using **only** the Problematic Paper Screener (PPS) dataset in `data/pps_tortured_phrases.csv`.
+![tests](https://github.com/sayalideshmukh1810-rgb/pps-tortured-phrase-detector/actions/workflows/tests.yml/badge.svg)
 
-No LLMs, no embeddings, no RAG, no web calls. Every flag traces to an exact entry in the dataset.
+Screens research-paper PDFs for *tortured phrases*: odd rewordings of standard terms, such as
+"counterfeit consciousness" for *artificial intelligence* or "irregular woodland" for *random forest*.
+They can be a sign that text was run through an automatic paraphraser.
+
+It checks each paper against 7,745 rules from the Problematic Paper Screener (PPS) dataset, then produces a
+score, a highlighted PDF and a CSV report. It is **fully deterministic**: no LLMs, no embeddings and no web
+calls, so every flag traces back to an exact dataset entry.
+
+![Results for the sample paper](docs/results.png)
+
+<details>
+<summary>What the highlighted PDF looks like</summary>
+
+![Highlighted page](docs/highlighted_page.png)
+
+</details>
+
+## Quick start
+
+Requires Python 3.11+.
+
+```bash
+git clone https://github.com/sayalideshmukh1810-rgb/pps-tortured-phrase-detector.git
+cd pps-tortured-phrase-detector
+python -m venv venv
+source venv/bin/activate        # Windows: .\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+
+streamlit run app.py                              # web screen
+python detect.py input_pdfs/sample_paper.pdf      # or the command line
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests cover exact, plural and case-insensitive matches, the AND / NOT / proximity rules, false positives on
+clean text, References exclusion, line-break hyphens, and the full dataset on the sample paper.
+
+## Limitations
+
+- It only finds phrases that are in the PPS dataset, so a "Clean" result doesn't prove a paper is genuine.
+- A flag is a prompt for a person to read the passage, not proof of misconduct.
+- Scanned PDFs without a text layer can't be read.
 
 ---
 
 ## Project layout
 
 ```
-pps_tortured_detector/
+pps-tortured-phrase-detector/
+├── app.py                        # Streamlit web screen
 ├── detect.py                     # CLI entry point (terminal report + outputs)
 ├── nlp_engine.py                 # PDF parsing, sections, hyphen repair, spaCy matching, scoring
 ├── pdf_highlighter.py            # PyMuPDF search_for(quads=True) + yellow highlights + page-1 banner
-├── data/pps_tortured_phrases.csv # your project's tortured.csv (PPS export), unchanged
+├── data/pps_tortured_phrases.csv # PPS export, unchanged
 ├── input_pdfs/sample_paper.pdf   # 2-page demo paper with 28 embedded PPS tortured phrases
+├── tests/test_detector.py        # end-to-end tests on generated PDFs
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## Setup on Windows (VS Code terminal, PowerShell)
+## Command line
 
-Requires **Python 3.11+**.
-
-```powershell
-cd pps_tortured_detector
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
-python detect.py input_pdfs/sample_paper.pdf
-```
-
-> If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once,
-> or use Command Prompt: `venv\Scripts\activate.bat`.
-> In VS Code, choose **Python: Select Interpreter → .\venv\Scripts\python.exe**.
-
-### Usage
-
-```powershell
+```bash
 python detect.py <path_to_pdf>
 python detect.py <path_to_pdf> --dataset data/pps_tortured_phrases.csv --out outputs
 ```
@@ -107,3 +136,8 @@ Replace `data/pps_tortured_phrases.csv` with a newer PPS export (same `Tortured 
 tortured_phrase,expected_term
 counterfeit consciousness,artificial intelligence
 ```
+
+## Data source
+
+Phrase rules come from the [Problematic Paper Screener](https://www.irit.fr/~Guillaume.Cabanac/problematic-paper-screener),
+created by Guillaume Cabanac, Cyril Labbé and Alexander Magazinov.
